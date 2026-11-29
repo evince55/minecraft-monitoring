@@ -28,7 +28,7 @@
 
 ## Contents
 
-[Overview](#overview) · [Demo video](#demo-video) · [Screenshots](#screenshots) · [Technical summary](#technical-summary) · [Highlights](#highlights) · [Architecture](#architecture) · [Features](#features) · [How it came together](#how-it-came-together) · [What broke, and how I fixed it](#what-broke-and-how-i-fixed-it) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Reflections and next steps](#reflections-and-next-steps)
+[Overview](#overview) · [Screenshots](#screenshots) · [Technical summary](#technical-summary) · [Highlights](#highlights) · [Architecture](#architecture) · [Features](#features) · [How it came together](#how-it-came-together) · [What broke, and how I fixed it](#what-broke-and-how-i-fixed-it) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Reflections and next steps](#reflections-and-next-steps)
 
 ## Overview
 
@@ -43,13 +43,6 @@ In plain terms, it does four things:
 
 Everything is defined in this repo and deployed automatically by Argo CD (GitOps): if it isn't in Git, it isn't running.
 <!-- EUGENE: optional, but a sentence in your own words here (why you cared, what your friends thought) will make this read like yours. -->
-
-## Demo video
-
-<!-- EUGENE: after recording, upload to YouTube as UNLISTED (not private), then replace VIDEO_ID below in both places. Check the link in a signed-out/incognito window. -->
-[![Watch the 90-second demo](https://img.youtube.com/vi/VIDEO_ID/maxresdefault.jpg)](https://www.youtube.com/watch?v=VIDEO_ID)
-
-*A 90-second walkthrough with voiceover: the live dashboard, Grafana, the Discord bot answering commands, and an alert arriving with its AI root-cause summary.*
 
 ## Screenshots
 
