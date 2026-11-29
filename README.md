@@ -48,13 +48,15 @@ Everything is defined in this repo and deployed automatically by Argo CD (GitOps
 ![Live homelab dashboard on chai-homelab.com showing TPS, players, tick time, JVM heap and GC time](docs/assets/live-dashboard.jpg)
 *The public dashboard on [chai-homelab.com](https://chai-homelab.com/dashboard). These numbers come from the cluster's Prometheus, refreshed about every 10 minutes.*
 
-<!-- EUGENE: add 2 of your own full-resolution screenshots here (save them into docs/assets/):
-![Grafana server dashboard](docs/assets/grafana-server.png)
-*The Grafana "Server" dashboard: tick rate, JVM heap, garbage collection and CPU over the last few hours.*
+![Grafana "Minecraft - Server" dashboard showing TPS, Paper TPS, play time and score panels](docs/assets/grafana-server.png)
+*The Grafana **Server** dashboard over the last hour: the tick rate holds steady at 20 (a perfect score) across its 1-, 5- and 15-minute averages, alongside play time and score per player. Player names are blurred for my friends' privacy.*
 
-![Discord bot answering /status, and an alert with AI analysis](docs/assets/discord-bot.png)
-*Left: the bot answering `/status`. Right: an alert arriving with diagnostics and a local-LLM root-cause summary.*
--->
+![Grafana "Minecraft - Player" dashboard showing blocks mined and items crafted](docs/assets/grafana-player.png)
+*The **Player** dashboard drills into one player's stats, like blocks mined and items crafted. A dropdown at the top switches between players.*
+
+<p align="center"><img src="docs/assets/discord-bot.png" width="560" alt="Discord bot replying to /players and /status with embeds"></p>
+
+*The Discord bot answering `/players` and `/status`, so friends can check on the server without a console.*
 
 ## Technical summary
 
