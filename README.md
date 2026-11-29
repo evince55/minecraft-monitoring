@@ -26,6 +26,40 @@
 
 ---
 
+## Contents
+
+[Overview](#overview) · [Screenshots](#screenshots) · [Technical summary](#technical-summary) · [Highlights](#highlights) · [Architecture](#architecture) · [Features](#features) · [How it came together](#how-it-came-together) · [What broke, and how I fixed it](#what-broke-and-how-i-fixed-it) · [Tech stack](#tech-stack) · [Quick start](#quick-start) · [Reflections and next steps](#reflections-and-next-steps)
+
+## Overview
+
+I run a Minecraft server for my friends on a small Kubernetes cluster at home. For a while, the only monitoring I had was a friend messaging me "it's lagging" and me logging in to guess why. Eventually as the player base grew, I had to make a proactive solution. This project is what I built so I'd stop guessing every time something broke.
+
+In plain terms, it does four things:
+
+1. **Watches the server.** Every 15 seconds it records how healthy the game is (tick rate, memory, CPU, who's online) and keeps the server's logs searchable.
+2. **Shows it on dashboards.** Three Grafana dashboards turn those numbers into graphs, and a [live page on my website](https://chai-homelab.com/dashboard) shows a public snapshot.
+3. **Warns me before my friends notice.** When something goes wrong, an alert lands in Discord with the relevant graphs, recent errors, and a short explanation written by a small AI model that runs locally on the cluster.
+4. **Lets anyone check on it from Discord.** A bot answers commands like `/status` and `/players`, so nobody needs a console or SSH.
+
+Everything is defined in this repo and deployed automatically by Argo CD (GitOps): if it isn't in Git, it isn't running.
+
+## Screenshots
+
+![Live homelab dashboard on chai-homelab.com showing TPS, players, tick time, JVM heap and GC time](docs/assets/live-dashboard.jpg)
+*The public dashboard on [chai-homelab.com](https://chai-homelab.com/dashboard). These numbers come from the cluster's Prometheus, refreshed about every 10 minutes.*
+
+![Grafana "Minecraft - Server" dashboard showing TPS, Paper TPS, play time and score panels](docs/assets/grafana-server.png)
+*The Grafana **Server** dashboard over the last hour: the tick rate holds steady at 20 (a perfect score) across its 1-, 5- and 15-minute averages, alongside play time and score per player. Player names are blurred for my friends' privacy.*
+
+![Grafana "Minecraft - Player" dashboard showing blocks mined and items crafted](docs/assets/grafana-player.png)
+*The **Player** dashboard drills into one player's stats, like blocks mined and items crafted. A dropdown at the top switches between players.*
+
+<p align="center"><img src="docs/assets/discord-bot.png" width="560" alt="Discord bot replying to /players and /status with embeds"></p>
+
+*The Discord bot answering `/players` and `/status`, so friends can check on the server without a console.*
+
+## Technical summary
+
 A self-hosted platform that gives a Minecraft server the same observability you'd expect from a production service: **Prometheus** metrics, **Grafana** dashboards, **Loki** log aggregation, and **AlertManager** routing to Discord. A custom **Discord bot** turns the chat window into a control plane — status, players, whitelist, backups — and an **incident-responder** enriches every alert with live diagnostics and a local-LLM root-cause analysis before it reaches your phone. Everything ships via **Argo CD** GitOps, with secrets synced from **Azure Key Vault** through the External Secrets Operator.
 
 ## Highlights
@@ -144,9 +178,38 @@ AI is **best-effort** — if Ollama is slow (CPU-bound, ~14 s median / ~18 s p95
 | AI | **Ollama + MiniCPM5-2B** | Local LLM (1.6 GB, Q4_K_M) |
 | CI | **GitHub Actions** | YAML lint · Helm lint · kubeconform · Docker build |
 
-## Engineering decisions
+## How it came together
+
+| When (2026) | Milestone |
+|---|---|
+| **May 24** | First commit: Prometheus, Grafana and Loki deployed to the k3s cluster through Argo CD. |
+| **May 29** | Built the three automation pieces in one push: the Discord bot, the incident responder, and the first local AI model (phi3 on Ollama). |
+| **May 30 to Jun 11** | "Production hardening": memory limits after an out-of-memory cascade, resource quotas, verified daily backups, an external health checker, and one consistent tick-rate metric. |
+| **Jul 7 to 22** | Fixed a stuck Argo CD health check, moved the Minecraft server itself into Git, added a unified status page, and fixed deployments after a GitHub username change. |
+| **Oct 21** | Replaced phi3 with MiniCPM5-2B and added a validator that rejects AI answers containing numbers that aren't in the data. |
+| **Nov 2026** | Added more apps to the nightly backups and fixed the AI pod running out of memory. |
+
+The repo has 100+ commits; the history tells the same story in more detail.
+
+## What broke, and how I fixed it
 
 Selected problems worth writing down — the kind that don't show up until something is running.
+
+<details open>
+<summary><b>Renaming my GitHub account silently froze every deployment</b></summary>
+
+<br/>
+
+Argo CD originally pulled this repo with an SSH deploy key. When I renamed my GitHub account, that key stopped working, and every Application went into a `ComparisonError` / `Unknown` state. The scary part was that nothing *looked* broken: the pods kept running, so no alert fired. I only noticed when a change I pushed never showed up. The fix was to pull over public HTTPS, which needs no credential at all and removes that whole failure mode.
+</details>
+
+<details>
+<summary><b>An out-of-memory cascade</b></summary>
+
+<br/>
+
+Early on, Grafana and Promtail kept getting OOM-killed and restarting, which made dashboards flicker in and out. I raised their limits (Grafana 512 Mi → 1 Gi, Promtail 128 Mi → 512 Mi) and then added namespace ResourceQuotas so one component can't starve the rest. The same lesson came back in November when the AI pod needed its limit raised to 6 Gi.
+</details>
 
 <details open>
 <summary><b>One TPS metric, everywhere</b></summary>
@@ -371,6 +434,20 @@ Behind Traefik on the cluster host (`http://<node-ip>/…`, NodePort `30102` for
 | `OLLAMA_SEED` | Sampling seed for reproducible output | `42` |
 
 </details>
+
+## Reflections and next steps
+
+**What I learned.** The hardest bugs weren't crashes; they were things that kept "working" while quietly being wrong. For example, three dashboards reading tick rate three different ways, or Argo CD frozen while the pods ran fine. I now think about monitoring as "how would I know if this were lying to me?", not just "is it up?". I also learned to treat AI output as advisory: the incident responder only gets to explain the numbers it was given, and a validator throws out anything it makes up. Having live players to acommodate made me think much more proactively when programming, and this project taught me a lot about software infrstructure.
+
+
+**Next steps.**
+- Move from one node to a multi-node cluster so a single machine failure doesn't take everything down.
+- Add SLOs (for example, "tick rate above 18 for 99% of the week") with error-budget alerts instead of fixed thresholds.
+- Reuse the same stack for the other services on the cluster, not just Minecraft.
+
+**Get in touch.** Questions, ideas, or want to talk homelabs? Reach me on [LinkedIn](https://linkedin.com/in/eugenevincent) or through [chai-homelab.com](https://chai-homelab.com/contact). Issues and pull requests are welcome.
+
+Thanks for reading!
 
 ## License
 
