@@ -32,7 +32,7 @@
 
 ## Overview
 
-I run a Minecraft server for my friends on a small Kubernetes cluster at home. For a while, the only monitoring I had was a friend messaging me "it's lagging" and me logging in to guess why. This project is what I built so I'd stop guessing.
+I run a Minecraft server for my friends on a small Kubernetes cluster at home. For a while, the only monitoring I had was a friend messaging me "it's lagging" and me logging in to guess why. Eventually as the player base grew, I had to make a proactive solution. This project is what I built so I'd stop guessing every time something broke.
 
 In plain terms, it does four things:
 
@@ -42,7 +42,6 @@ In plain terms, it does four things:
 4. **Lets anyone check on it from Discord.** A bot answers commands like `/status` and `/players`, so nobody needs a console or SSH.
 
 Everything is defined in this repo and deployed automatically by Argo CD (GitOps): if it isn't in Git, it isn't running.
-<!-- EUGENE: optional, but a sentence in your own words here (why you cared, what your friends thought) will make this read like yours. -->
 
 ## Screenshots
 
@@ -436,8 +435,8 @@ Behind Traefik on the cluster host (`http://<node-ip>/…`, NodePort `30102` for
 
 ## Reflections and next steps
 
-**What I learned.** The hardest bugs weren't crashes; they were things that kept "working" while quietly being wrong: three dashboards reading tick rate three different ways, or Argo CD frozen while the pods ran fine. I now think about monitoring as "how would I know if this were lying to me?", not just "is it up?". I also learned to treat AI output as advisory: the incident responder only gets to explain the numbers it was given, and a validator throws out anything it makes up.
-<!-- EUGENE: rewrite this paragraph in your own words. This is the section graders read for personality and reflection. -->
+**What I learned.** The hardest bugs weren't crashes; they were things that kept "working" while quietly being wrong. For example, three dashboards reading tick rate three different ways, or Argo CD frozen while the pods ran fine. I now think about monitoring as "how would I know if this were lying to me?", not just "is it up?". I also learned to treat AI output as advisory: the incident responder only gets to explain the numbers it was given, and a validator throws out anything it makes up. Having live players to acommodate made me think much more proactively when programming, and this project taught me a lot about software infrstructure.
+
 
 **Next steps.**
 - Move from one node to a multi-node cluster so a single machine failure doesn't take everything down.
